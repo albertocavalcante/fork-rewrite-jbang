@@ -2,14 +2,14 @@
 //DEPS info.picocli:picocli:4.7.6
 //DEPS org.slf4j:slf4j-nop:2.0.16
 
-//DEPS org.openrewrite:rewrite-core:8.33.7
-//DEPS org.openrewrite:rewrite-java:8.33.7
-//DEPS org.openrewrite:rewrite-java-8:8.33.7
-//DEPS org.openrewrite:rewrite-java-11:8.33.7
-//DEPS org.openrewrite:rewrite-xml:8.33.7
-//DEPS org.openrewrite:rewrite-maven:8.33.7
-//DEPS org.openrewrite:rewrite-properties:8.33.7
-//DEPS org.openrewrite:rewrite-yaml:8.33.7
+//DEPS org.openrewrite:rewrite-core:7.9.0
+//DEPS org.openrewrite:rewrite-java:7.9.0
+//DEPS org.openrewrite:rewrite-java-8:7.9.0
+//DEPS org.openrewrite:rewrite-java-11:7.9.0
+//DEPS org.openrewrite:rewrite-xml:7.9.0
+//DEPS org.openrewrite:rewrite-maven:7.9.0
+//DEPS org.openrewrite:rewrite-properties:7.9.0
+//DEPS org.openrewrite:rewrite-yaml:7.9.0
 
 
 
@@ -56,6 +56,7 @@ import org.openrewrite.maven.tree.Maven;
 import org.openrewrite.properties.PropertiesParser;
 import org.openrewrite.properties.PropertiesVisitor;
 import org.openrewrite.shaded.jgit.util.FileUtils;
+import org.openrewrite.xml.tree.Xml;
 import org.openrewrite.style.NamedStyles;
 import org.openrewrite.xml.XmlParser;
 import org.openrewrite.xml.XmlVisitor;
@@ -114,7 +115,7 @@ class rewrite implements Callable<Integer> {
         });
     }
 
-    protected Maven parseMaven(Path baseDir, ExecutionContext ctx) {
+    protected List<Maven> parseMaven(Path baseDir, ExecutionContext ctx) {
         List<Path> allPoms = new ArrayList<>();
         allPoms.add(baseDir);
 
@@ -337,7 +338,7 @@ class rewrite implements Callable<Integer> {
 
         if (recipeTypes.contains(MavenVisitor.class)) {
             info("Parsing POM...");
-            Maven pomAst = parseMaven(baseDir, ctx);
+            List<Maven> pomAst = parseMaven(baseDir, ctx);
             sourceFiles.add(pomAst);
         } else {
             info("Skipping Maven POM files because there are no active Maven recipes.");
