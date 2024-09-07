@@ -79,7 +79,7 @@ class rewrite implements Callable<Integer> {
     private final Path baseDir = Path.of(".").toAbsolutePath(); // TODO: proper basedir?
 
     @Option(names = "--recipes", split = ",")
-    Set<String> activeRecipes = emptySet();
+    List<String> activeRecipes = Collections.emptyList();
 
     @Option(names = "--styles", split = ",")
     protected Set<String> activeStyles = Collections.emptySet();
@@ -115,7 +115,7 @@ class rewrite implements Callable<Integer> {
         return new InMemoryExecutionContext(t -> {
             getLog().warn(t.getMessage());
         });
-    }
+    }    
 
     private static RawRepositories buildRawRepositories(List<Repository> repositoriesToMap) {
         if (repositoriesToMap == null) {
@@ -207,19 +207,13 @@ class rewrite implements Callable<Integer> {
         }
 
         Path sourceRoot = sourceDirectoryFile.toPath();
-        try {
-            return Files.walk(sourceRoot).filter(f -> !Files.isDirectory(f) && f.toFile().getName().endsWith(".java"))
-                    .map(it -> {
-                        try {
-                            return it.toRealPath();
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                    }).collect(toList());
+        try (Stream<Path> files = Files.find(sourceRoot, 16, (f, a) -> !a.isDirectory() && f.toString().endsWith(".java"))) {
+            return files.collect(toList());
         } catch (IOException e) {
-            throw new IllegalStateException("Unable to list Java source files", e);
+            throw new MojoExecutionException("Unable to list Java source files", e);
         }
     }
+}
 
     private void discoverRecipeTypes(Recipe recipe, Set<Class<?>> recipeTypes) {
         for (Recipe next : recipe.getRecipeList()) {
@@ -319,10 +313,20 @@ class rewrite implements Callable<Integer> {
         ExecutionContext ctx = executionContext();
         info("Parsing Java files in " + javaSources);
 
-        List<SourceFile> sourceFiles = new ArrayList<>(JavaParser.fromJavaVersion()
-                .styles(styles)
-                .classpath(new HashSet<String>().stream().distinct().map(java.nio.file.Paths::get).collect(toList()))
-                .logCompilationWarningsAndErrors(true).build().parse(javaSources, baseDir, ctx));
+        // TODO: List<SourceFile> sourceFiles = new ArrayList<>();
+
+
+        List<SourceFile> sourceFiles = new ArrayList<>(
+                JavaParser.fromJavaVersion()
+                        .styles(styles)
+                        .classpath(new HashSet<String>()
+                                .stream()
+                                .distinct()
+                                .map(java.nio.file.Paths::get)
+                                .collect(toList()))
+                        .logCompilationWarningsAndErrors(true)
+                        .build()
+                        .parse(javaSources, baseDir, ctx));
 
         info(sourceFiles.size() + " java files parsed.");
 
@@ -372,6 +376,7 @@ class rewrite implements Callable<Integer> {
         }
 
         info("Running recipe(s)...");
+        //List<Result> results = recipe.run(new InMemoryLargeSourceSet(sourceFiles), ctx).getChangeset().getAllResults().stream()
         List<Result> results = recipe.run(sourceFiles, ctx).getResults().stream()
                 .filter(source -> {
                     // Remove ASTs originating from generated files
